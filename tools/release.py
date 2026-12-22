@@ -100,10 +100,14 @@ def check_events(code: dict[str, str]) -> None:
             or not re.search(r"\bTimeGMT\s*\(", code["Clock.mqh"])
             or not re.search(r"\bReadStats\s*\(", code["Panel.mqh"])):
         raise ValueError("缺少每秒刷新统计或北京时间的调用")
-    if (not re.search(r"\bOnChartEvent\s*\(", entry) or "CHARTEVENT_MOUSE_MOVE" not in entry
-            or "CHART_EVENT_MOUSE_MOVE" not in code["Panel.mqh"]
-            or not re.search(r"CHART_MOUSE_SCROLL\s*,\s*true\s*\)", code["Panel.mqh"])):
-        raise ValueError("缺少鼠标事件或滚动恢复")
+    panel = code["Panel.mqh"]
+    if (not re.search(r"\bOnChartEvent\s*\(", entry)
+            or not re.search(r"CHARTEVENT_MOUSE_MOVE\s*\)\s*panel\.MouseMove\s*\(", entry)
+            or "CHART_EVENT_MOUSE_MOVE" not in panel):
+        raise ValueError("缺少图表鼠标事件或面板事件转发")
+    if (not re.search(r"\bif\s*\(\s*was_active\s*\)\s*StopDragging\s*\(", panel)
+            or not re.search(r"CHART_MOUSE_SCROLL\s*,\s*true\s*\)", panel)):
+        raise ValueError("松开鼠标时应结束拖动并恢复图表滚动")
 
 
 def check(root: Path) -> str:

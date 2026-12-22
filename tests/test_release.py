@@ -97,6 +97,16 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.check(self.root)
 
+    def test_rejects_missing_mouse_dispatch(self):
+        self.replace(MAIN, "panel.MouseMove(", "Print(")
+        with self.assertRaises(ValueError):
+            release.check(self.root)
+
+    def test_rejects_missing_mouse_release(self):
+        self.replace("Panel.mqh", "if(was_active) StopDragging();", "")
+        with self.assertRaises(ValueError):
+            release.check(self.root)
+
     def test_rejects_duplicate_version(self):
         with (self.src / MAIN).open("a", encoding="utf-8") as main:
             main.write('\n#property version "2.12"\n')
@@ -110,8 +120,9 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.package(self.root)
         self.binary.write_bytes(b"EX5")
-        os.utime(self.binary, (1, 1))
-        with self.assertRaises(ValueError):
+        earlier = (self.src / MAIN).stat().st_mtime - 60
+        os.utime(self.binary, (earlier, earlier))
+        with self.assertRaisesRegex(ValueError, "EX5 早于"):
             release.package(self.root)
         self.assertFalse(list(self.root.rglob("*.zip")))
 
