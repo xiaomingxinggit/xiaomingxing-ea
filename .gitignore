@@ -1,0 +1,10 @@
+# MetaEditor 和本地发布产物
+*.ex5
+*.log
+*.bak
+*.zip
+/dist/
+
+# Python
+__pycache__/
+*.py[cod]
