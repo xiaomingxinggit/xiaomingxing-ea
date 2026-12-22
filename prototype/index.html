@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="tv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+<title>肖鸣兴 MT5 · 图表内 EA 面板原型</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<main id="chart" aria-label="模拟 MT5 主图">
+  <canvas id="priceChart" aria-label="模拟行情背景"></canvas>
+  <div id="chartLegend" class="line">
+    <button id="brokerToggle" title="显示或隐藏 MT5 报价区">▾</button>
+    <span id="symbolLabel"></span><span id="ohlc"></span>
+  </div>
+  <div id="expertName" class="line">肖鸣兴-MT5
+    <svg viewBox="0 0 22 18" aria-hidden="true"><path d="M4 9v5q6 4 13 0V9" fill="#2767bd"/><path d="M0 7 11 2l11 5-11 5Z" fill="#4f96ec"/><path d="M20 8v6" stroke="#f6c048"/></svg>
+  </div>
+  <div id="nativeQuote" hidden title="MT5 原生一键交易区示意，仅为图表背景">
+    <div class="side">SELL<strong id="bid"></strong></div>
+    <div class="side">BUY<strong id="offer"></strong></div>
+    <span class="lot">0.10</span>
+  </div>
+  <aside id="clock" aria-label="EA 时钟">
+    <div class="pair">北京时间<time id="now"></time></div>
+    <div class="pair">收盘时间<time id="countdown"></time></div>
+  </aside>
+  <div id="drawing" hidden aria-label="图上盈亏比工具">
+    <div id="rewardZone" class="zone"></div><div id="riskZone" class="zone"></div>
+    <div class="level" id="tpLine" data-level="tp" role="slider" aria-label="拖动止盈" tabindex="0"><span></span></div>
+    <div class="level" id="slLine" data-level="sl" role="slider" aria-label="拖动止损" tabindex="0"><span></span></div>
+    <div class="level" id="entryLine" data-level="entry" role="slider" aria-label="拖动入场" tabindex="0"><span></span></div>
+    <button id="placeLimit" title="确认模拟限价挂单" aria-label="确认模拟限价挂单">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5 11-11"/></svg>
+    </button>
+  </div>
+  <div id="orderMarker" hidden></div>
+  <section id="ea" aria-label="肖鸣兴 EA 模拟面板">
+    <header class="pair" id="grip" title="按住标题栏拖动，双击折叠">
+      <div class="line"><h1>肖鸣兴 · 交易助手</h1><span id="demoTag" title="本地模拟，不连接 MT5">模拟</span></div>
+      <div class="tools line">
+        <span id="compactValue" hidden></span>
+        <button class="plain" id="cycleTheme" aria-label="切换下一个主题"></button>
+        <button class="plain" id="preferences" title="面板设置" aria-label="面板设置"></button>
+        <button class="plain" id="collapse" title="折叠面板" aria-label="折叠面板"></button>
+      </div>
+    </header>
+    <div id="body">
+      <div id="normal">
+        <nav class="tabs" aria-label="交易助手">
+          <button id="statsTab">统计</button>
+          <button id="tradeTab">交易</button>
+          <button id="indicatorsTab">指标</button>
+          <button id="quickTab">快捷平仓</button>
+        </nav>
+        <div id="chartBar" class="pair">
+          <strong id="chartSymbol"></strong>
+          <span id="chartPeriod"></span><span id="currentPrice"></span>
+        </div>
+        <div id="tradePage">
+          <nav id="tradeTabs" aria-label="交易功能">
+            <button id="marketTab" data-tab="market">市价单</button>
+            <button id="limitTab" data-tab="limit">限价单</button>
+            <button id="planTab" data-tab="plan">盈亏比</button>
+            <button id="holdingTab" data-tab="holding">持仓 <output id="holdingCount"></output></button>
+            <button id="ordersTab" data-tab="orders">挂单 <output id="ordersCount"></output></button>
+          </nav>
+          <div id="tradeContent">
+            <section id="marketPage">
+              <div id="marketForm">
+                <div class="pair"><label for="marketVolume">交易手数</label><span id="marketSpread" class="muted"></span></div>
+                <div class="marketStepper">
+                  <button id="lessLots" aria-label="减少 0.01 手">−</button>
+                  <input id="marketVolume" type="number" min="0.01" max="100" step="0.01">
+                  <button id="moreLots" aria-label="增加 0.01 手">＋</button>
+                </div>
+                <div class="marketLots" role="group" aria-label="快捷手数">
+                  <button data-lot="0.25">0.25</button>
+                  <button data-lot="0.5">0.5</button>
+                  <button data-lot="1">1</button>
+                  <button data-lot="3">3</button>
+                  <button data-lot="5">5</button>
+                </div>
+                <div class="marketPair">
+                  <label>止损（点）<input id="marketSL" type="number" placeholder="不设置" min="1" step="1"></label>
+                  <label>止盈（点）<input id="marketTP" type="number" placeholder="不设置" min="1" step="1"></label>
+                </div>
+                <p id="marketError" role="status" hidden></p>
+                <div class="marketPair">
+                  <button id="sellMarket">市价卖出 · Bid<strong></strong></button>
+                  <button id="buyMarket">市价买入 · Ask<strong></strong></button>
+                </div>
+                <label class="line muted"><input type="checkbox" id="marketAsk" checked>市价下单前确认</label>
+                <div id="marketSummary" class="pair"><span></span><b></b></div>
+              </div>
+              <div id="marketCheck" hidden>
+                <h2>确认模拟市价单</h2>
+                <div id="orderDetails"></div>
+                <div class="marketPair"><button id="cancelMarket">取消</button><button id="confirmMarket">确认模拟成交</button></div>
+              </div>
+            </section>
+            <section id="limitPage" hidden>
+              <div id="limitForm">
+                <div class="limitSides" role="group" aria-label="限价方向">
+                  <button id="limitSell">限价卖出<span></span></button>
+                  <button id="limitBuy">限价买入<span></span></button>
+                </div>
+                <div class="plan-grid">
+                  <label>挂单价<input id="limitEntry" type="number" required></label>
+                  <label>手数<input id="limitQty" type="number" min="0.01" max="100" step="0.01" required></label>
+                  <label>止损价<input id="limitSL" type="number" placeholder="不设置"></label>
+                  <label>止盈价<input id="limitTP" type="number" placeholder="不设置"></label>
+                </div>
+                <p id="limitHint" role="status" hidden></p>
+                <div class="limitActions">
+                  <button id="limitChart">图上调整</button>
+                  <button id="submitLimit" class="primaryAction"></button>
+                </div>
+              </div>
+            </section>
+            <section id="planPage">
+              <div id="editor">
+                <div class="pair">
+                  <strong id="orderType"></strong>
+                  <div class="line"><button id="flipPlan" title="围绕中间价镜像翻转计划">反向</button><button id="resetPlan">重画</button></div>
+                </div>
+                <div class="plan-grid">
+                  <label>入场价<input type="number" id="entry" step="0.01"></label>
+                  <label>手数<input type="number" id="qty" min="0.01" max="100" step="0.01" value="0.10"></label>
+                  <label>止损价<input type="number" id="sl" step="0.01"></label>
+                  <label>止盈价<input type="number" id="tp" step="0.01"></label>
+                </div>
+                <div class="estimate">
+                  <div class="pair" title="风险 / 回报，按模拟合约估算，未计交易成本">风险 / 回报<strong id="ratio"></strong></div>
+                  <div class="profitBar"><i></i></div>
+                  <div class="pair"><span>亏损 USD <b id="loss" class="down"></b></span><span>盈利 USD <b id="gain" class="up"></b></span></div>
+                </div>
+                <p id="planHint" role="status" hidden></p>
+                <button class="primaryAction" id="submitPlan"></button>
+              </div>
+              <button id="newPlan" class="primaryAction" hidden>＋ 新建盈亏比计划</button>
+            </section>
+            <section id="ordersPage">
+              <div class="pair sectionTitle"><h2>本品种挂单 <output id="pendingCount"></output></h2></div>
+              <div id="pendingList"></div>
+            </section>
+            <section id="holdingPage" hidden>
+              <div class="pair sectionTitle"><h2>本品种持仓</h2><span id="totalPnl"></span></div>
+              <table><thead><tr><th>品种</th><th>方向</th><th>手数</th><th>盈亏</th><th>操作</th></tr></thead><tbody id="positionsBody"></tbody></table>
+            </section>
+          </div>
+          <section id="breakEven" aria-label="本品种推保本">
+            <div class="beControls">
+              <label for="beAmount">每笔</label>
+              <div class="bePrice"><input id="beAmount" type="number" inputmode="decimal" min="0" step="0.01" value="1.00" required aria-label="每笔保本目标金额（USD）" aria-describedby="beSummary"><span>USD</span></div>
+              <button id="beApply" title="按每笔目标毛利调整模拟止损，未计手续费、隔夜费和滑点">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5z"/><path d="m8 12 3 3 5-6"/></svg>一键推保本
+              </button>
+            </div>
+            <output id="beSummary" role="status"></output>
+          </section>
+        </div>
+        <section id="quickPage" hidden>
+          <div class="pair"><strong id="scopeCurrent"></strong><span id="targetInfo"></span></div>
+          <div class="pair"><span class="muted">浮动盈亏 · USD</span><strong id="scopePnl"></strong></div>
+          <div class="batch">
+            <button data-action="long"><span>平多单</span><output></output></button>
+            <button data-action="short"><span>平空单</span><output></output></button>
+            <button data-action="win"><span>平盈利单</span><output></output></button>
+            <button data-action="loss"><span>平亏损单</span><output></output></button>
+          </div>
+          <button class="danger" id="closeAll"></button>
+          <label id="askLine" class="line"><input type="checkbox" id="ask" checked>平仓前确认</label>
+        </section>
+        <section id="indicatorsPage" hidden>
+          <div class="pair" id="indicatorTop"><span>收盘价</span><strong id="indicatorMarket"></strong></div>
+          <nav id="indicatorTabs" aria-label="指标类型">
+            <button data-kind="ema">EMA <output></output></button>
+            <button data-kind="ma">MA <output></output></button>
+            <button data-kind="bb">布林带 <output></output></button>
+          </nav>
+          <div id="indicatorRows"></div>
+          <div class="pair" id="indicatorFoot"><span id="indicatorTotal"></span><button id="resetIndicators">重置本组</button></div>
+        </section>
+        <section id="statsPage" hidden>
+          <nav id="statsRange" aria-label="统计区间">
+            <button data-days="1">今日</button><button data-days="7">近 7 天</button>
+            <button data-days="30">近 30 天</button><button data-days="all">全部</button>
+          </nav>
+          <div id="statsOverview">
+            <div class="pair" id="profitCaption"><span>全账户累计盈亏</span><span>北京时间</span></div>
+            <div class="pair" id="statsPnl">
+              <div class="line"><strong id="realized"></strong><span>USD</span></div>
+              <button data-stat="closed"><span id="statsTotal"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+            <div id="statsDetails">
+              <svg id="statsCurve" viewBox="0 0 280 152" tabindex="0" role="img" aria-label="按北京时间累计盈亏"></svg>
+              <output id="profitCursor" hidden></output>
+            </div>
+            <div id="statsScore">
+              <div class="pair">
+                <span>盈利 <b id="winCount" class="up"></b></span>
+                <span>亏损 <b id="lossCount" class="down"></b></span>
+                <span>保本 <b id="evenCount"></b></span>
+              </div>
+              <div id="scoreBar" aria-hidden="true"><i></i><i></i><i></i></div>
+            </div>
+            <dl id="statsNow">
+              <div><dt>余额</dt><dd id="balance"></dd></div>
+              <div><dt>净值</dt><dd id="equity"></dd></div>
+              <div><dt>浮盈亏</dt><dd id="floating"></dd></div>
+            </dl>
+          </div>
+          <div id="statsList" hidden>
+            <div id="statsBreakdown" class="pair">
+              <button data-stat="overview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>概览</button>
+              <span id="closedCount"></span><b id="closedPnl"></b>
+            </div>
+            <div id="statsScroll">
+              <table>
+                <thead><tr><th>北京时间</th><th>品种</th><th>方向</th><th>手数</th><th>盈亏</th></tr></thead>
+                <tbody id="statsRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <p class="muted" id="statsOffline" hidden>未连接</p>
+        </section>
+        <footer id="timeframes" aria-label="当前图表周期">
+          <div id="periodShortcuts" role="group" aria-label="常用周期"></div>
+          <label id="periodPicker" title="全部周期">
+            <span id="periodValue" aria-hidden="true"></span>
+            <select id="period" aria-label="全部图表周期"></select>
+          </label>
+        </footer>
+      </div>
+      <div id="settings" hidden>
+        <div class="pair subhead"><h2>面板设置</h2><button class="back">完成</button></div>
+        <div class="displayOptions">
+          <label class="pair setting">显示成交量<input type="checkbox" id="volume"></label>
+          <label class="pair setting">显示网格<input type="checkbox" id="grid"></label>
+        </div>
+        <h3 class="pair">图表和面板主题<output id="activeTheme"></output></h3>
+        <div class="themes" role="group" aria-label="图表和面板主题"></div>
+        <label class="pair setting">红涨绿跌<input type="checkbox" id="reverse"></label>
+        <label class="pair setting">大号面板<input type="checkbox" id="large"></label>
+        <label class="pair setting">显示账户余额和净值<input type="checkbox" id="details"></label>
+        <label class="pair setting">显示右上角时钟<input type="checkbox" id="showClock"></label>
+        <h3>模拟账户</h3>
+        <label class="pair setting">模拟断线<input type="checkbox" id="offline"></label>
+        <div class="resetOptions">
+          <button id="defaults">恢复面板设置</button>
+          <button id="resetDemo">重置模拟账户</button>
+        </div>
+      </div>
+      <div id="confirmation" hidden role="dialog" aria-labelledby="confirmTitle">
+        <div class="subhead"><h2 id="confirmTitle">确认模拟平仓</h2></div>
+        <div id="confirmDetails"></div>
+        <div class="dialog-actions"><button class="back" id="cancelClose">取消</button><button class="danger" id="confirmClose">确认平仓</button></div>
+      </div>
+      <div id="message" hidden role="status"></div>
+    </div>
+  </section>
+</main>
+<nav id="chartWindows" aria-label="MT5 图表窗口">
+  <div id="chartStrip"></div>
+  <button id="newChart" aria-label="新建模拟图表" title="新建模拟图表">＋</button>
+</nav>
+<dialog id="chartDialog" aria-labelledby="newChartTitle">
+  <form id="chartForm">
+    <h2 id="newChartTitle">新建模拟图表</h2>
+    <label>品种代码<input id="newSymbol" placeholder="例如 US30.cash" maxlength="64" required autocomplete="off" autofocus></label>
+    <label class="line"><input type="checkbox" id="seedPositions" checked>添加 3 笔模拟持仓</label>
+    <details>
+      <summary>模拟报价与合约</summary>
+      <div class="plan-grid">
+        <label>卖价 Bid<input id="newBid" type="number" value="100.00" min="0.00000001" step="any" required></label>
+        <label>买价 Ask<input id="newAsk" type="number" value="100.02" min="0.00000001" step="any" required></label>
+        <label>最小跳动<input id="newTick" type="number" value="0.01" min="0.00000001" step="any" required></label>
+        <label>每手每跳 USD<input id="newValue" type="number" value="1.00" min="0.00000001" step="any" required></label>
+        <label>最小止损距离（点）<input id="newStops" type="number" value="0" min="0" step="1" required></label>
+        <label>冻结距离（点）<input id="newFreeze" type="number" value="0" min="0" step="1" required></label>
+      </div>
+    </details>
+    <p id="chartError" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" id="cancelChart">取消</button>
+      <button type="submit" id="openChart" class="primaryAction">打开图表</button>
+    </div>
+  </form>
+</dialog>
+<script src="instruments.js"></script>
+<script src="chart.js"></script>
+<script src="stats.js"></script>
+<script src="planner.js"></script>
+<script src="market.js"></script>
+<script src="indicators.js"></script>
+<script src="limit.js"></script>
+<script src="breakeven.js"></script>
+<script src="windows.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
