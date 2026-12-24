@@ -128,6 +128,7 @@ function statsPlot(trades,start,end){
 }
 function renderStats(){
   const overview=statsView==='overview';
+  $('#statsCaption').textContent=overview?'全账户累计盈亏':'全账户平仓明细';
   for(const btn of $$('[data-days]'))btn.setAttribute('aria-pressed',btn.dataset.days===statsRange);
   $('#statsOverview').hidden=offline||!overview;
   $('#statsList').hidden=offline||overview;

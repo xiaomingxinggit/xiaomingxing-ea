@@ -58,6 +58,31 @@ test('主导航、辅助页和弹窗保持外框尺寸，拖动后切页不改�
   }
 });
 
+test('北京时间在统计概览和明细内持续更新，右上角仅控制收盘倒计时',async t=>{
+  const page=await preview(t);
+  await page.clock.setFixedTime(new Date('2026-12-24T15:59:59Z'));
+  await page.reload();
+  assert.equal(await page.locator('#statsPage #now').count(),1);
+  assert.equal(await page.innerText('#now'),'23:59:59');
+  assert.match(await page.innerText('#statsPage'),/北京时间\s*23:59:59/);
+  assert.doesNotMatch(await page.innerText('#clock'),/北京时间/);
+  assert.equal(await page.innerText('#countdown'),'00:00:01');
+  const box=await page.locator('#ea').boundingBox();
+  await page.click('[data-stat=closed]');
+  assert(await page.isVisible('#now'));
+  await page.click('#tradeTab');
+  assert(await page.isHidden('#now'));
+  assert(await page.isVisible('#countdown'));
+  await page.click('#preferences');await page.uncheck('#showClock');
+  await page.check('#offline');await page.click('#settings .back');
+  await page.click('#statsTab');
+  assert(await page.isVisible('#now'));
+  assert(await page.isHidden('#clock'));
+  await page.clock.setFixedTime(new Date('2026-12-24T16:00:00Z'));
+  await page.waitForFunction(()=>document.querySelector('#now').textContent==='00:00:00');
+  assert.deepEqual(await page.locator('#ea').boundingBox(),box);
+});
+
 test('累计盈亏按成交时间归集，四档筛选不影响当前账户数据',async t=>{
   const page=await preview(t);
   await page.clock.setFixedTime(new Date('2026-12-22T06:20:00Z'));

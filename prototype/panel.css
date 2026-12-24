@@ -69,9 +69,8 @@ svg{display:block}
 #nativeQuote .lot{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:94px;line-height:17px;text-align:center;background:#e5e8eb;color:#152233;border:1px solid #858e99;font-size:12px}
 #nativeQuote .lot:before{content:"▾";float:left;padding:0 5px;border-right:1px solid #adb7c0}
 #nativeQuote .lot:after{content:"▴";float:right;padding:0 5px;border-left:1px solid #adb7c0}
-#clock{position:absolute;right:75px;top:30px;padding:8px 12px 9px;background:var(--surface);border:1px solid var(--border);color:var(--accent);font-size:1.17em;line-height:1.55;pointer-events:none}
-#clock time{font-family:Consolas,monospace;font-weight:bold;min-width:8ch;text-align:right}
-#clock .pair{gap:16px}
+#clock{position:absolute;right:75px;top:30px;gap:16px;padding:8px 12px 9px;background:var(--surface);border:1px solid var(--border);color:var(--accent);font-size:1.17em;line-height:1.55;pointer-events:none}
+#clock time,#now{font-family:Consolas,monospace;font-weight:bold;min-width:8ch;text-align:right}
 #ea{position:absolute;top:108px;left:12px;width:min(var(--width),calc(100vw - 12px));height:min(42em,calc(100dvh - var(--windows-height) - 65px));border:1px solid var(--border);background:var(--surface);border-radius:5px;box-shadow:0 5px 18px #0003;overflow:hidden;display:flex;flex-direction:column;z-index:3}
 #ea.folded{height:auto}
 #body,#normal,#tradePage{display:flex;flex:1;flex-direction:column;min-height:0}
@@ -135,8 +134,7 @@ input[type=checkbox]{accent-color:var(--accent);margin:0;width:14px;height:14px;
   #nativeQuote strong{font-size:14px;margin-top:6px}
   #nativeQuote b{font-size:21px}
   #nativeQuote .lot{width:72px;font-size:10px;line-height:14px}
-  #clock{top:24px;right:9px;font-size:12px;padding:5px 9px;line-height:1.6}
-  #clock .pair{gap:7px}
+  #clock{top:24px;right:9px;font-size:12px;padding:5px 9px;line-height:1.6;gap:7px}
 }
 @media(max-height:765px){
   .setting{height:1.95em}#settings h3{margin:6px 0}.themes{margin-bottom:5px}
@@ -315,7 +313,8 @@ button.primaryAction:hover:not(:disabled),button#placeLimit:hover:not(:disabled)
 #statsRange [aria-pressed=true]{background:var(--hover);color:var(--accent);border-color:var(--border);font-weight:600}
 #statsOverview{display:flex;flex-direction:column;flex:1}
 #profitCaption{margin-top:1.18em;color:var(--muted)}
-#profitCaption span:last-child{font-size:.92em}
+#profitCaption .line{gap:6px;white-space:nowrap}
+#now{color:var(--accent);font-size:1.08em}
 #statsPnl{margin:3px 0 11px}
 #statsPnl .line{align-items:baseline;gap:6px}
 #statsPnl .line span{font-size:.9em;color:var(--muted);font-weight:550}

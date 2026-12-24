@@ -40,30 +40,43 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.check(self.root)
 
+    def invalid(self, file, before, after):
+        self.replace(file, before, after)
+        with self.assertRaises(ValueError):
+            release.check(self.root)
+
     def test_rejects_missing_stats_refresh(self):
-        self.replace(MAIN, "panel.Refresh();", "")
-        with self.assertRaises(ValueError):
-            release.check(self.root)
+        self.invalid("Session.mqh", "uiStats.Refresh(", "UiMissing(")
 
-    def test_rejects_swapped_stats_values(self):
-        self.replace("Panel.mqh", "v.exits,", "v.score,")
-        with self.assertRaises(ValueError):
-            release.check(self.root)
+    def test_rejects_missing_stats_fields(self):
+        self.invalid("Overview.mqh", "uiStats.view.equity", "uiStats.view.balance")
 
-    def test_rejects_extra_clock_line(self):
-        self.replace("Clock.mqh", "string box=", 'ObjectSetString(0,"extra",OBJPROP_TEXT,"extra");\n   string box=')
-        with self.assertRaises(ValueError):
-            release.check(self.root)
+    def test_beijing_time_belongs_to_statistics_only(self):
+        panel = (self.src / "Overview.mqh").read_text(encoding="utf-8-sig")
+        clock = (self.src / "Clock.mqh").read_text(encoding="utf-8-sig")
+        self.assertIn("北京时间", panel)
+        self.assertNotIn("北京时间", clock)
+        self.assertIn("收盘时间", clock)
+        self.invalid("Overview.mqh", "BeijingTimeText(desk.utc)", "UnusedTime(desk.utc)")
+
+    def test_rejects_missing_utc_sample(self):
+        self.invalid(MAIN, "TimeGMT()", "0")
 
     def test_rejects_missing_or_external_headers(self):
-        self.replace("PanelModel.mqh", '"Stats.mqh"', '<Stats.mqh>')
+        self.replace("Session.mqh", '"Stats.mqh"', '<Stats.mqh>')
         with self.assertRaises(ValueError):
             release.check(self.root)
-        self.replace("PanelModel.mqh", '<Stats.mqh>', '"..\\Stats.mqh"')
+        self.replace("Session.mqh", '<Stats.mqh>', '"..\\Stats.mqh"')
         with self.assertRaises(ValueError):
             release.check(self.root)
-        self.replace("PanelModel.mqh", '"..\\Stats.mqh"', '"Stats.mqh"')
+        self.replace("Session.mqh", '"..\\Stats.mqh"', '"Stats.mqh"')
         (self.src / "Stats.mqh").unlink()
+        with self.assertRaises(ValueError):
+            release.check(self.root)
+
+    def test_rejects_non_bom_sources(self):
+        path = self.src / "Clock.mqh"
+        path.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8")
         with self.assertRaises(ValueError):
             release.check(self.root)
 
@@ -78,34 +91,37 @@ class ReleaseTests(unittest.TestCase):
             release.package(self.root)
         self.assertFalse(list(self.root.rglob("*.zip")))
 
-    def test_rejects_changed_refresh_and_startup(self):
-        self.replace(MAIN, "EventSetTimer(1)", "EventSetTimer(30)")
-        with self.assertRaises(ValueError):
-            release.check(self.root)
-        self.replace(MAIN, "EventSetTimer(30)", "EventSetTimer(1)")
-        self.replace(MAIN, "CheckDragging()", "true")
-        with self.assertRaises(ValueError):
-            release.check(self.root)
+    def test_order_send_restricted_to_gateway(self):
+        self.invalid("Actions.mqh", "TxSend(", "OrderSend(")
 
-    def test_rejects_disabled_clock(self):
-        self.replace("Clock.mqh", "InpShowClock=true", "InpShowClock=false")
-        with self.assertRaises(ValueError):
-            release.check(self.root)
+    def test_rejects_automated_orders(self):
+        self.invalid(MAIN, "OnTimer()\n{", "OnTimer()\n{\n   ExecuteAction();")
+
+    def test_rejects_programmatic_button_dispatch(self):
+        self.invalid(MAIN, "OnTimer()\n{", 'OnTimer()\n{\n   DeskClick("buy");')
+
+    def test_rejects_async_or_external_execution(self):
+        self.invalid("Trading.mqh", "OrderSend(", "OrderSendAsync(")
+
+    def test_rejects_disabled_trade_api(self):
+        self.invalid("Actions.mqh", "TxBreakEven(", "Unused(")
+
+    def test_rejects_symbol_substitution(self):
+        self.invalid("Panel.mqh", "ChartSetSymbolPeriod(0,_Symbol,", 'ChartSetSymbolPeriod(0,"XAUUSD",')
+
+    def test_rejects_deleted_quick_close(self):
+        self.invalid("Panel.mqh", "快捷平仓", "操作")
+
+    def test_rejects_changed_refresh_and_startup(self):
+        self.invalid(MAIN, "EventSetTimer(1)", "EventSetTimer(30)")
+        self.replace(MAIN, "EventSetTimer(30)", "EventSetTimer(1)")
+        self.invalid("SelfChecks.mqh", "TxSelfCheck()", "true")
 
     def test_rejects_scroll_restore_regression(self):
-        self.replace("Panel.mqh", "CHART_MOUSE_SCROLL,true", "CHART_MOUSE_SCROLL,false")
-        with self.assertRaises(ValueError):
-            release.check(self.root)
+        self.invalid("Panel.mqh", "CHART_MOUSE_SCROLL,uiScroll", "CHART_MOUSE_SCROLL,false")
 
     def test_rejects_missing_mouse_dispatch(self):
-        self.replace(MAIN, "panel.MouseMove(", "Print(")
-        with self.assertRaises(ValueError):
-            release.check(self.root)
-
-    def test_rejects_missing_mouse_release(self):
-        self.replace("Panel.mqh", "if(was_active) StopDragging();", "")
-        with self.assertRaises(ValueError):
-            release.check(self.root)
+        self.invalid("Panel.mqh", "CHARTEVENT_MOUSE_MOVE", "CHARTEVENT_CLICK")
 
     def test_rejects_duplicate_version(self):
         with (self.src / MAIN).open("a", encoding="utf-8") as main:

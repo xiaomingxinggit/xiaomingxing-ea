@@ -22,9 +22,8 @@
     <div class="side">BUY<strong id="offer"></strong></div>
     <span class="lot">0.10</span>
   </div>
-  <aside id="clock" aria-label="EA 时钟">
-    <div class="pair">北京时间<time id="now"></time></div>
-    <div class="pair">收盘时间<time id="countdown"></time></div>
+  <aside id="clock" class="pair" aria-label="K 线收盘倒计时">
+    收盘时间<time id="countdown"></time>
   </aside>
   <div id="drawing" hidden aria-label="图上盈亏比工具">
     <div id="rewardZone" class="zone"></div><div id="riskZone" class="zone"></div>
@@ -188,8 +187,11 @@
             <button data-days="1">今日</button><button data-days="7">近 7 天</button>
             <button data-days="30">近 30 天</button><button data-days="all">全部</button>
           </nav>
+          <div class="pair" id="profitCaption">
+            <span id="statsCaption">全账户累计盈亏</span>
+            <span class="line">北京时间 <time id="now"></time></span>
+          </div>
           <div id="statsOverview">
-            <div class="pair" id="profitCaption"><span>全账户累计盈亏</span><span>北京时间</span></div>
             <div class="pair" id="statsPnl">
               <div class="line"><strong id="realized"></strong><span>USD</span></div>
               <button data-stat="closed"><span id="statsTotal"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -219,7 +221,7 @@
             </div>
             <div id="statsScroll">
               <table>
-                <thead><tr><th>北京时间</th><th>品种</th><th>方向</th><th>手数</th><th>盈亏</th></tr></thead>
+                <thead><tr><th>平仓时间</th><th>品种</th><th>方向</th><th>手数</th><th>盈亏</th></tr></thead>
                 <tbody id="statsRows"></tbody>
               </table>
             </div>
@@ -245,7 +247,7 @@
         <label class="pair setting">红涨绿跌<input type="checkbox" id="reverse"></label>
         <label class="pair setting">大号面板<input type="checkbox" id="large"></label>
         <label class="pair setting">显示账户余额和净值<input type="checkbox" id="details"></label>
-        <label class="pair setting">显示右上角时钟<input type="checkbox" id="showClock"></label>
+        <label class="pair setting">显示右上角收盘倒计时<input type="checkbox" id="showClock"></label>
         <h3>模拟账户</h3>
         <label class="pair setting">模拟断线<input type="checkbox" id="offline"></label>
         <div class="resetOptions">
