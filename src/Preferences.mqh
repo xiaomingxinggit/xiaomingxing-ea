@@ -50,10 +50,11 @@ void UiPreferencesPage()
    UiText("图表和面板主题",14,158,161,27,pal.muted,12);
    UiText(UiThemeTitle(cfg.theme),178,158,128,27,pal.accent,12,UI_RIGHT,true);
    for(int i=0;i<3;i++) UiThemeSample(i,12+101*i,187);
-   UiToggle("set.reverse","红涨绿跌",cfg.reverse,13,254,294,32);
-   UiToggle("set.large","大号面板",cfg.large,13,287,294,32);
-   UiToggle("set.details","显示账户余额和净值",cfg.details,13,320,294,32);
-   UiToggle("set.clock","显示右上角收盘倒计时",cfg.clock,13,353,294,32);
+   UiToggle("set.reverse","红涨绿跌",cfg.reverse,13,252,294,27);
+   UiToggle("set.large","大号面板",cfg.large,13,279,294,27);
+   UiToggle("set.details","显示账户余额和净值",cfg.details,13,306,294,27);
+   UiToggle("set.clock","显示右上角收盘倒计时",cfg.clock,13,333,294,27);
+   UiToggle("set.confirm","下单前确认（市价 / 限价）",desk.askMarket && desk.askLimit,13,360,294,27);
    UiRule(390);
    UiToggle("set.practice","本地演练 · 不向终端下单",cfg.practice,13,395,294,34);
    if(cfg.practice)
@@ -258,6 +259,12 @@ void UiSettingsClick(const string key)
    else if(key=="set.details") cfg.details=!cfg.details;
    else if(key=="set.clock") cfg.clock=!cfg.clock;
    else if(key=="set.large") cfg.large=!cfg.large;
+   else if(key=="set.confirm")
+   {
+      bool next=!(desk.askMarket && desk.askLimit);
+      desk.askMarket=next; desk.askLimit=next;
+      return;
+   }
    else return;
    UiAppearance(); UiSave();
 }
